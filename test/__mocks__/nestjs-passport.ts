@@ -1,6 +1,8 @@
 /* eslint-disable @typescript-eslint/no-redundant-type-constituents */
-/* eslint-disable prettier/prettier */
+
 import { DynamicModule, Module, Type } from '@nestjs/common';
+
+export * from '@nestjs/passport';
 
 export interface PassportModuleOptions {
   defaultStrategy?: string | string[];
@@ -13,9 +15,7 @@ type VerifyCallback = (
   done: (err: unknown, user?: unknown) => void,
 ) => void;
 
-type StrategyConstructor = new (
-  ...args: unknown[]
-) => Record<string, unknown>;
+type StrategyConstructor = new (...args: unknown[]) => Record<string, unknown>;
 
 @Module({})
 export class PassportModule {

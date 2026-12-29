@@ -1,4 +1,3 @@
-/* eslint-disable prettier/prettier */
 import {
   DynamicModule,
   InjectionToken,
@@ -6,6 +5,7 @@ import {
   OptionalFactoryDependency,
 } from '@nestjs/common';
 import * as crypto from 'crypto';
+export * from '@nestjs/jwt';
 
 export interface JwtSignOptions {
   secret?: string;
@@ -93,7 +93,9 @@ export class JwtService {
         ? parseExpiresInSeconds(options.expiresIn)
         : this.defaultExpiresIn;
 
-    const header = base64UrlEncode(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
+    const header = base64UrlEncode(
+      JSON.stringify({ alg: 'HS256', typ: 'JWT' }),
+    );
     const claims: Record<string, unknown> = {
       ...payload,
       iat: now,
@@ -132,10 +134,7 @@ export class JwtService {
     const [header, body, sig] = parts;
     const secret = options?.secret ?? this.secret;
     const expectedSig = base64UrlEncode(
-      crypto
-        .createHmac('sha256', secret)
-        .update(`${header}.${body}`)
-        .digest(),
+      crypto.createHmac('sha256', secret).update(`${header}.${body}`).digest(),
     );
 
     const sigBuf = Buffer.from(sig);
