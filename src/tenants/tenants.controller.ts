@@ -1,4 +1,6 @@
-import { Body, Controller, Get, Post } from '@nestjs/common';
+/* eslint-disable prettier/prettier */
+import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
+import { AuthGuard } from '@nestjs/passport';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import {
   CurrentTenantId,
@@ -9,6 +11,7 @@ import { TenantsService } from './tenants.service';
 
 @ApiTags('Tenants')
 @ApiBearerAuth()
+@UseGuards(AuthGuard('jwt'))
 @Controller('tenants')
 export class TenantsController {
   constructor(private readonly tenantsService: TenantsService) {}
