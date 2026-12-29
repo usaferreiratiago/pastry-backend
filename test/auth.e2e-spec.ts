@@ -7,6 +7,7 @@ import request = require('supertest');
 import type { App } from 'supertest/types';
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/database/prisma.service';
+import { TenantsModule } from '../src/tenants/tenants.module';
 
 interface StoredUser {
   id: string;
@@ -254,7 +255,7 @@ describe('AuthModule (e2e)', () => {
 
   beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
+      imports: [AppModule, TenantsModule],
     })
       .overrideProvider(PrismaService)
       .useValue(prismaMock)
