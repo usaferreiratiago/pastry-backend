@@ -1,4 +1,5 @@
 import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { PrismaBetterSqlite3 } from '@prisma/adapter-better-sqlite3';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '@prisma/client';
 import { Pool } from 'pg';
@@ -17,7 +18,10 @@ export class PrismaService
       process.env.PRISMA_PROVIDER === 'sqlite';
 
     if (isSqlite) {
-      super();
+      const adapter = new PrismaBetterSqlite3({
+        url: databaseUrl || 'file:./prisma/dev.db',
+      });
+      super({ adapter });
     } else {
       const pool = new Pool({ connectionString: databaseUrl });
       const adapter = new PrismaPg(pool);
