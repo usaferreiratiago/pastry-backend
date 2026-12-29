@@ -8,7 +8,7 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "sqlite"
 
 }
 
@@ -225,7 +225,7 @@ model Product {
   name        String
   description String?
   unit        String   @default("UN")
-  basePrice   Decimal  @db.Decimal(10, 2)
+  basePrice   Decimal  
   isApproved  Boolean  @default(false)
   isActive    Boolean  @default(true)
   createdAt   DateTime @default(now())
@@ -259,7 +259,7 @@ model PriceBookItem {
   id          String  @id @default(uuid())
   priceBookId String
   productId   String
-  price       Decimal @db.Decimal(10, 2)
+  price       Decimal
 
   priceBook PriceBook @relation(fields: [priceBookId], references: [id], onDelete: Cascade)
   product   Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
@@ -290,8 +290,8 @@ model CashSession {
   locationId    String
   openedById    String
   closedById    String?
-  openingAmount Decimal   @db.Decimal(10, 2)
-  closingAmount Decimal?  @db.Decimal(10, 2)
+  openingAmount Decimal   
+  closingAmount Decimal?  
   openedAt      DateTime  @default(now())
   closedAt      DateTime?
 
@@ -308,7 +308,7 @@ model Sale {
   locationId     String
   cashSessionId  String
   idempotencyKey String     @unique
-  totalAmount    Decimal    @db.Decimal(10, 2)
+  totalAmount    Decimal    
   paymentMethod  String
   paymentRef     String?    // External PSP reference (never store PAN/CVV)
   status         SaleStatus @default(COMPLETED)
@@ -326,9 +326,9 @@ model SaleItem {
   id        String  @id @default(uuid())
   saleId    String
   productId String
-  quantity  Decimal @db.Decimal(10, 3)
-  unitPrice Decimal @db.Decimal(10, 2)
-  subtotal  Decimal @db.Decimal(10, 2)
+  quantity  Decimal 
+  unitPrice Decimal
+  subtotal  Decimal
 
   sale    Sale    @relation(fields: [saleId], references: [id], onDelete: Cascade)
   product Product @relation(fields: [productId], references: [id])
@@ -339,8 +339,8 @@ model InventoryItem {
   tenantId     String
   locationId   String
   productId    String
-  quantity     Decimal  @db.Decimal(12, 3)
-  minimumLevel Decimal  @db.Decimal(12, 3) @default(0)
+  quantity     Decimal  
+  minimumLevel Decimal   @default(0)
   updatedAt    DateTime @updatedAt
 
   tenant   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
@@ -370,8 +370,8 @@ model SupplierCatalogItem {
   name        String
   description String?
   unit        String
-  unitPrice   Decimal @db.Decimal(10, 2)
-  minOrderQty Decimal @db.Decimal(10, 2) @default(1)
+  unitPrice   Decimal
+  minOrderQty Decimal @default(1)
   leadTimeHrs Int     @default(24)
   isAvailable Boolean @default(true)
 
@@ -386,7 +386,7 @@ model PurchaseOrder {
   locationId String
   supplierId String
   status     OrderStatus @default(PENDING)
-  total      Decimal     @db.Decimal(12, 2)
+  total      Decimal     
   items      Json
   notes      String?
   createdAt  DateTime    @default(now())
