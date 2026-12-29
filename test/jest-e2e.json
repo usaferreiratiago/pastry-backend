@@ -4,7 +4,8 @@
   "testEnvironment": "node",
   "testRegex": ".e2e-spec.ts$",
   "moduleNameMapper": {
-    "^@nestjs/config$": "<rootDir>/__mocks__/nestjs-config.ts"
+    "^@nestjs/config$": "<rootDir>/__mocks__/nestjs-config.ts",
+    "^@nestjs/jwt$": "<rootDir>/__mocks__/nestjs-jwt.ts"
   },
   "transform": {
     "^.+\\.(t|j)s$": [
