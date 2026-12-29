@@ -1,20 +1,17 @@
-import { createParamDecorator, ExecutionContext } from '@nestjs/common';
-import { SetMetadata } from '@nestjs/common';
+import {
+  createParamDecorator,
+  ExecutionContext,
+  SetMetadata,
+} from '@nestjs/common';
+import { AuthenticatedUser } from '../interfaces/request-context.interface';
 
+export const IS_PUBLIC_KEY = 'isPublic';
 export const PERMISSIONS_KEY = 'permissions';
 
-export const Permissions = (...permissions: string[]) =>
-  SetMetadata(PERMISSIONS_KEY, permissions);
+export const Public = () => SetMetadata(IS_PUBLIC_KEY, true);
 
-export interface AuthenticatedUser {
-  sub?: string;
-  userId?: string;
-  email?: string;
-  tenantId?: string;
-  role?: string;
-  permissions?: string[];
-  [key: string]: unknown;
-}
+export const RequirePermissions = (...permissions: string[]) =>
+  SetMetadata(PERMISSIONS_KEY, permissions);
 
 interface RequestWithUser {
   user?: AuthenticatedUser;
@@ -28,7 +25,7 @@ export const CurrentUser = createParamDecorator(
   },
 );
 
-export const TenantId = createParamDecorator(
+export const CurrentTenantId = createParamDecorator(
   (_data: unknown, ctx: ExecutionContext): string | undefined => {
     const request = ctx.switchToHttp().getRequest<RequestWithUser>();
     return request.user?.tenantId;
