@@ -68,7 +68,6 @@ dist
 coverage
 test
 .git
-.github
 .env*
 !.env.example
 *.md
