@@ -1,17 +1,17 @@
 /* eslint-disable prettier/prettier */
 import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
-import { AuthGuard } from '@nestjs/passport';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import {
   CurrentTenantId,
   RequirePermissions,
 } from '../common/decorators/auth.decorators';
+import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CreateTenantDto, InviteMemberDto } from './dto/tenant.dto';
 import { TenantsService } from './tenants.service';
 
 @ApiTags('Tenants')
 @ApiBearerAuth()
-@UseGuards(AuthGuard('jwt'))
+@UseGuards(JwtAuthGuard)
 @Controller('tenants')
 export class TenantsController {
   constructor(private readonly tenantsService: TenantsService) {}
