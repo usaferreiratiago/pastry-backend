@@ -9,6 +9,9 @@ import * as crypto from 'crypto';
 import { PrismaService } from '../database/prisma.service';
 import { LoginDto, RefreshTokenDto, RegisterDto } from './dto/auth.dto';
 
+const REFRESH_TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const ACCESS_TOKEN_EXPIRES_IN_SECONDS = 900;
+
 @Injectable()
 export class AuthService {
   constructor(
@@ -17,8 +20,10 @@ export class AuthService {
   ) {}
 
   async register(dto: RegisterDto) {
+    const normalizedEmail = dto.email.trim().toLowerCase();
     const existing = await this.prisma.user.findUnique({
-      where: { email: dto.email.toLowerCase() },
+      where: { email: normalizedEmail },
+      select: { id: true },
     });
     if (existing) {
       throw new ConflictException('Email is already registered');
@@ -27,19 +32,25 @@ export class AuthService {
     const passwordHash = await bcrypt.hash(dto.password, 12);
     const user = await this.prisma.user.create({
       data: {
-        email: dto.email.toLowerCase(),
+        email: normalizedEmail,
         fullName: dto.fullName,
         passwordHash,
       },
-      select: { id: true, email: true, fullName: true, createdAt: true },
+      select: {
+        id: true,
+        email: true,
+        fullName: true,
+        createdAt: true,
+      },
     });
 
     return user;
   }
 
   async login(dto: LoginDto) {
+    const normalizedEmail = dto.email.trim().toLowerCase();
     const user = await this.prisma.user.findUnique({
-      where: { email: dto.email.toLowerCase() },
+      where: { email: normalizedEmail },
     });
 
     if (!user || !user.isActive) {
@@ -55,10 +66,7 @@ export class AuthService {
   }
 
   async refresh(dto: RefreshTokenDto) {
-    const tokenHash = crypto
-      .createHash('sha256')
-      .update(dto.refreshToken)
-      .digest('hex');
+    const tokenHash = this.hashToken(dto.refreshToken);
 
     const stored = await this.prisma.refreshToken.findUnique({
       where: { tokenHash },
@@ -76,6 +84,10 @@ export class AuthService {
     return this.issueTokens(stored.userId, dto.tenantId);
   }
 
+  private hashToken(token: string): string {
+    return crypto.createHash('sha256').update(token).digest('hex');
+  }
+
   private async issueTokens(userId: string, tenantId?: string) {
     const accessToken = await this.jwtService.signAsync({
       sub: userId,
@@ -83,11 +95,8 @@ export class AuthService {
     });
 
     const rawRefresh = crypto.randomBytes(48).toString('hex');
-    const tokenHash = crypto
-      .createHash('sha256')
-      .update(rawRefresh)
-      .digest('hex');
-    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+    const tokenHash = this.hashToken(rawRefresh);
+    const expiresAt = new Date(Date.now() + REFRESH_TOKEN_TTL_MS);
 
     await this.prisma.refreshToken.create({
       data: {
@@ -100,7 +109,7 @@ export class AuthService {
     return {
       accessToken,
       refreshToken: rawRefresh,
-      expiresIn: 900,
+      expiresIn: ACCESS_TOKEN_EXPIRES_IN_SECONDS,
     };
   }
 }

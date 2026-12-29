@@ -20,6 +20,13 @@ interface StoredUser {
   updatedAt: Date;
 }
 
+interface StoredTenant {
+  id: string;
+  name: string;
+  slug: string;
+  status: 'ACTIVE' | 'SUSPENDED';
+}
+
 interface StoredRefreshToken {
   id: string;
   userId: string;
@@ -65,6 +72,23 @@ function sha256(value: string): string {
   return crypto.createHash('sha256').update(value).digest('hex');
 }
 
+function applySelect<T extends object>(
+  record: T,
+  select?: Record<string, boolean>,
+): Partial<T> | T {
+  if (!select) {
+    return record;
+  }
+
+  const projected: Partial<T> = {};
+  for (const [key, enabled] of Object.entries(select)) {
+    if (enabled && key in record) {
+      projected[key as keyof T] = record[key as keyof T];
+    }
+  }
+  return projected;
+}
+
 describe('AuthModule (e2e)', () => {
   let app: INestApplication<App>;
 
@@ -77,33 +101,74 @@ describe('AuthModule (e2e)', () => {
   const suspendedTenantId = '22222222-2222-4222-8222-222222222222';
   const otherTenantId = '33333333-3333-4333-8333-333333333333';
 
+  const tenantsById = new Map<string, StoredTenant>([
+    [
+      activeTenantId,
+      {
+        id: activeTenantId,
+        name: 'Active Pastry Tenant',
+        slug: 'active-pastry',
+        status: 'ACTIVE',
+      },
+    ],
+    [
+      suspendedTenantId,
+      {
+        id: suspendedTenantId,
+        name: 'Suspended Pastry Tenant',
+        slug: 'suspended-pastry',
+        status: 'SUSPENDED',
+      },
+    ],
+  ]);
+
   const prismaMock = {
     $connect: jest.fn().mockResolvedValue(undefined),
     $disconnect: jest.fn().mockResolvedValue(undefined),
     $queryRaw: jest.fn().mockResolvedValue([{ '?column?': 1 }]),
+    tenant: {
+      findUnique: jest.fn(
+        ({
+          where,
+          select,
+        }: {
+          where: { id?: string };
+          select?: Record<string, boolean>;
+        }) => {
+          const tenant = where.id ? (tenantsById.get(where.id) ?? null) : null;
+          return Promise.resolve(tenant ? applySelect(tenant, select) : null);
+        },
+      ),
+    },
     user: {
       findUnique: jest.fn(
-        ({ where }: { where: { id?: string; email?: string } }) => {
+        ({
+          where,
+          select,
+        }: {
+          where: { id?: string; email?: string };
+          select?: Record<string, boolean>;
+        }) => {
+          let record: StoredUser | null = null;
           if (where.email) {
-            return Promise.resolve(
-              usersByEmail.get(where.email.toLowerCase()) ?? null,
-            );
+            record = usersByEmail.get(where.email.toLowerCase()) ?? null;
+          } else if (where.id) {
+            record = usersById.get(where.id) ?? null;
           }
-          if (where.id) {
-            return Promise.resolve(usersById.get(where.id) ?? null);
-          }
-          return Promise.resolve(null);
+          return Promise.resolve(record ? applySelect(record, select) : null);
         },
       ),
       create: jest.fn(
         ({
           data,
+          select,
         }: {
           data: {
             email: string;
             passwordHash: string;
             fullName: string;
           };
+          select?: Record<string, boolean>;
         }) => {
           const now = new Date();
           const record: StoredUser = {
@@ -119,7 +184,7 @@ describe('AuthModule (e2e)', () => {
           };
           usersByEmail.set(record.email, record);
           usersById.set(record.id, record);
-          return Promise.resolve(record);
+          return Promise.resolve(applySelect(record, select));
         },
       ),
     },
