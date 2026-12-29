@@ -1,4 +1,8 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../database/prisma.service';
 import { CreateTenantDto, InviteMemberDto } from './dto/tenant.dto';
 
@@ -11,7 +15,9 @@ export class TenantsService {
       where: { OR: [{ taxId: dto.taxId }, { slug: dto.slug }] },
     });
     if (existing) {
-      throw new ConflictException('Tenant with this taxId or slug already exists');
+      throw new ConflictException(
+        'Tenant with this taxId or slug already exists',
+      );
     }
     return this.prisma.tenant.create({ data: dto });
   }

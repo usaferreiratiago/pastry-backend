@@ -21,7 +21,9 @@ async function bootstrap() {
 
   const swaggerConfig = new DocumentBuilder()
     .setTitle('Pastry Backend API')
-    .setDescription('Multi-tenant SaaS backend for food-service franchise networks')
+    .setDescription(
+      'Multi-tenant SaaS backend for food-service franchise networks',
+    )
     .setVersion('1.0')
     .addBearerAuth()
     .build();

@@ -1,5 +1,12 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsArray, IsEmail, IsNumber, IsString, IsUUID, Min } from 'class-validator';
+import {
+  IsArray,
+  IsEmail,
+  IsNumber,
+  IsString,
+  IsUUID,
+  Min,
+} from 'class-validator';
 
 export class CreateSupplierDto {
   @ApiProperty()

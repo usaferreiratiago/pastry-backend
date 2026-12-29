@@ -1,6 +1,9 @@
 import { Controller, Get, Param } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { CurrentUser, RequirePermissions } from '../common/decorators/auth.decorators';
+import {
+  CurrentUser,
+  RequirePermissions,
+} from '../common/decorators/auth.decorators';
 import type { AuthenticatedUser } from '../common/interfaces/request-context.interface';
 import { UsersService } from './users.service';
 

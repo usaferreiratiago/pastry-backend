@@ -18,7 +18,10 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     });
   }
 
-  async validate(payload: { sub: string; tenantId?: string }): Promise<AuthenticatedUser> {
+  async validate(payload: {
+    sub: string;
+    tenantId?: string;
+  }): Promise<AuthenticatedUser> {
     const user = await this.prisma.user.findUnique({
       where: { id: payload.sub },
     });
@@ -49,7 +52,9 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       });
 
       if (!membership || membership.status !== 'ACTIVE') {
-        throw new UnauthorizedException('Invalid or inactive tenant membership');
+        throw new UnauthorizedException(
+          'Invalid or inactive tenant membership',
+        );
       }
 
       membershipData = {
@@ -58,7 +63,9 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
         roleName: membership.role.name,
         regionId: membership.regionId,
         locationId: membership.locationId,
-        permissions: membership.role.permissions.map((rp) => rp.permission.code),
+        permissions: membership.role.permissions.map(
+          (rp) => rp.permission.code,
+        ),
       };
     }
 

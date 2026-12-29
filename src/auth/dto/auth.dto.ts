@@ -1,5 +1,11 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsEmail, IsOptional, IsString, IsUUID, MinLength } from 'class-validator';
+import {
+  IsEmail,
+  IsOptional,
+  IsString,
+  IsUUID,
+  MinLength,
+} from 'class-validator';
 
 export class RegisterDto {
   @ApiProperty({ example: 'owner@pastrybrand.com' })
@@ -25,7 +31,10 @@ export class LoginDto {
   @IsString()
   password: string;
 
-  @ApiProperty({ required: false, description: 'Optional tenant ID to scope session' })
+  @ApiProperty({
+    required: false,
+    description: 'Optional tenant ID to scope session',
+  })
   @IsOptional()
   @IsUUID()
   tenantId?: string;

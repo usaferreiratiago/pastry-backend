@@ -82,15 +82,17 @@ describe('AuthModule (e2e)', () => {
       $disconnect: jest.fn().mockResolvedValue(undefined),
       $queryRaw: jest.fn().mockResolvedValue([{ '?column?': 1 }]),
       user: {
-        findUnique: jest.fn(async ({ where }: { where: { id?: string; email?: string } }) => {
-          if (where.email) {
-            return usersByEmail.get(where.email.toLowerCase()) ?? null;
-          }
-          if (where.id) {
-            return usersById.get(where.id) ?? null;
-          }
-          return null;
-        }),
+        findUnique: jest.fn(
+          async ({ where }: { where: { id?: string; email?: string } }) => {
+            if (where.email) {
+              return usersByEmail.get(where.email.toLowerCase()) ?? null;
+            }
+            if (where.id) {
+              return usersById.get(where.id) ?? null;
+            }
+            return null;
+          },
+        ),
         create: jest.fn(
           async ({
             data,
@@ -120,9 +122,11 @@ describe('AuthModule (e2e)', () => {
         ),
       },
       refreshToken: {
-        findUnique: jest.fn(async ({ where }: { where: { tokenHash: string } }) => {
-          return refreshTokensByHash.get(where.tokenHash) ?? null;
-        }),
+        findUnique: jest.fn(
+          async ({ where }: { where: { tokenHash: string } }) => {
+            return refreshTokensByHash.get(where.tokenHash) ?? null;
+          },
+        ),
         create: jest.fn(
           async ({
             data,
@@ -413,7 +417,9 @@ describe('AuthModule (e2e)', () => {
 
     expect(refreshRes.body.refreshToken).toBeDefined();
     expect(refreshRes.body.refreshToken).not.toBe(firstRefreshToken);
-    expect(refreshTokensByHash.get(sha256(firstRefreshToken))?.revokedAt).not.toBeNull();
+    expect(
+      refreshTokensByHash.get(sha256(firstRefreshToken))?.revokedAt,
+    ).not.toBeNull();
 
     // Reusing the rotated token must be rejected with 401
     await request(app.getHttpServer())
