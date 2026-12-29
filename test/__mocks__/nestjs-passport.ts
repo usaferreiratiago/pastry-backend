@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/no-redundant-type-constituents */
+/* eslint-disable prettier/prettier */
 import { DynamicModule, Module, Type } from '@nestjs/common';
 
 export interface PassportModuleOptions {
@@ -5,6 +7,15 @@ export interface PassportModuleOptions {
   property?: string;
   session?: boolean;
 }
+
+type VerifyCallback = (
+  payload: unknown,
+  done: (err: unknown, user?: unknown) => void,
+) => void;
+
+type StrategyConstructor = new (
+  ...args: unknown[]
+) => Record<string, unknown>;
 
 @Module({})
 export class PassportModule {
@@ -31,10 +42,32 @@ export function PassportStrategy<T extends Type<unknown>>(
   name?: string,
 ): Type<InstanceType<T>> {
   void name;
-  class MockStrategy extends (Strategy as Type<Record<string, unknown>>) {
+  const BaseStrategy = Strategy as unknown as StrategyConstructor;
+
+  class MixinStrategy extends BaseStrategy {
     constructor(...args: unknown[]) {
-      super(...args);
+      const hasVerifyCallback = typeof args[args.length - 1] === 'function';
+      if (hasVerifyCallback) {
+        super(...args);
+        return;
+      }
+
+      const verify: VerifyCallback = (payload, done) => {
+        const self = this as unknown as {
+          validate?: (p: unknown) => unknown | Promise<unknown>;
+        };
+        if (typeof self.validate !== 'function') {
+          done(null, payload);
+          return;
+        }
+        Promise.resolve(self.validate(payload))
+          .then((user) => done(null, user))
+          .catch((err) => done(err, false));
+      };
+
+      super(...args, verify);
     }
   }
-  return MockStrategy as unknown as Type<InstanceType<T>>;
+
+  return MixinStrategy as unknown as Type<InstanceType<T>>;
 }
