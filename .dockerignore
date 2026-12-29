@@ -1,12 +1,42 @@
+# Dependencies
 node_modules
+
+# Build outputs
 dist
 coverage
+
+# Generated code (recreated inside the image via `npx prisma generate`)
+src/generated
+
+# Version control
 .git
 .gitignore
+
+# Environment files
 .env
 .env.*
+!.env.example
+
+# Logs
 *.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Editor / IDE
+.vscode
+.idea
+*.swp
+*.swo
+
+# OS metadata
 .DS_Store
-test
-**/*.spec.ts
-**/*.e2e-spec.ts
+Thumbs.db
+
+# Local Docker artifacts
+docker-compose*.yml
+Dockerfile
+.dockerignore
+
+# Docs
+README.md
