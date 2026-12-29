@@ -6,6 +6,7 @@ import type { App } from 'supertest/types';
 import { AppModule } from './../src/app.module';
 import { PrismaService } from './../src/database/prisma.service';
 
+
 describe('Pastry Backend (e2e)', () => {
   let app: INestApplication<App>;
   let queryRawMock: jest.Mock;
