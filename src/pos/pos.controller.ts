@@ -4,7 +4,7 @@ import {
   CurrentTenantId,
   CurrentUser,
 } from '../common/decorators/auth.decorators';
-import { AuthenticatedUser } from '../common/interfaces/request-context.interface';
+import type { AuthenticatedUser } from '../common/interfaces/request-context.interface';
 import { CreateSaleDto, OpenCashSessionDto } from './dto/pos.dto';
 import { PosService } from './pos.service';
 

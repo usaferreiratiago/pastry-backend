@@ -5,10 +5,9 @@ import {
   CurrentUser,
   RequirePermissions,
 } from '../common/decorators/auth.decorators';
-import { AuthenticatedUser } from '../common/interfaces/request-context.interface';
+import type { AuthenticatedUser } from '../common/interfaces/request-context.interface';
 import { CreateConversationDto, SendMessageDto } from './dto/messaging.dto';
 import { MessagingService } from './messaging.service';
-
 
 @ApiTags('Messaging & Announcements')
 @ApiBearerAuth()
