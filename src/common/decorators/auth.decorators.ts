@@ -1,30 +1,30 @@
-/* eslint-disable @typescript-eslint/no-unsafe-return */
-/* eslint-disable @typescript-eslint/no-unsafe-member-access */
-/* eslint-disable @typescript-eslint/no-unsafe-assignment */
-import {
-  createParamDecorator,
-  ExecutionContext,
-  SetMetadata,
-} from '@nestjs/common';
-import { AuthenticatedUser } from '../interfaces/request-context.interface';
+import { createParamDecorator, ExecutionContext } from '@nestjs/common';
 
-export const IS_PUBLIC_KEY = 'isPublic';
-export const Public = () => SetMetadata(IS_PUBLIC_KEY, true);
+export interface AuthenticatedUser {
+  sub?: string;
+  userId?: string;
+  email?: string;
+  tenantId?: string;
+  role?: string;
+  permissions?: string[];
+  [key: string]: unknown;
+}
 
-export const PERMISSIONS_KEY = 'permissions';
-export const RequirePermissions = (...permissions: string[]) =>
-  SetMetadata(PERMISSIONS_KEY, permissions);
+interface RequestWithUser {
+  user?: AuthenticatedUser;
+}
 
 export const CurrentUser = createParamDecorator(
-  (_data: unknown, ctx: ExecutionContext): AuthenticatedUser => {
-    const request = ctx.switchToHttp().getRequest();
-    return request.user;
+  (data: keyof AuthenticatedUser | undefined, ctx: ExecutionContext) => {
+    const request = ctx.switchToHttp().getRequest<RequestWithUser>();
+    const user = request.user;
+    return data ? user?.[data] : user;
   },
 );
 
-export const CurrentTenantId = createParamDecorator(
-  (_data: unknown, ctx: ExecutionContext): string => {
-    const request = ctx.switchToHttp().getRequest();
+export const TenantId = createParamDecorator(
+  (_data: unknown, ctx: ExecutionContext): string | undefined => {
+    const request = ctx.switchToHttp().getRequest<RequestWithUser>();
     return request.user?.tenantId;
   },
 );
