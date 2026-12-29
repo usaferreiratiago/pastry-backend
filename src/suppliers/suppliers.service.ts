@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../database/prisma.service';
 import { CreatePurchaseOrderDto, CreateSupplierDto } from './dto/supplier.dto';
 
@@ -17,13 +18,17 @@ export class SuppliersService {
   }
 
   createPurchaseOrder(tenantId: string, dto: CreatePurchaseOrderDto) {
+    const serializedItems: Prisma.InputJsonValue = dto.items.map((item) => ({
+      ...item,
+    }));
+
     return this.prisma.purchaseOrder.create({
       data: {
         tenantId,
         locationId: dto.locationId,
         supplierId: dto.supplierId,
         total: dto.total,
-        items: dto.items,
+        items: serializedItems,
       },
     });
   }
