@@ -8,6 +8,10 @@ import { Reflector } from '@nestjs/core';
 import { PERMISSIONS_KEY } from '../decorators/auth.decorators';
 import { AuthenticatedUser } from '../interfaces/request-context.interface';
 
+interface RequestWithUser {
+  user?: AuthenticatedUser;
+}
+
 @Injectable()
 export class PermissionsGuard implements CanActivate {
   constructor(private readonly reflector: Reflector) {}
@@ -22,8 +26,8 @@ export class PermissionsGuard implements CanActivate {
       return true;
     }
 
-    const request = context.switchToHttp().getRequest();
-    const user: AuthenticatedUser = request.user;
+    const request = context.switchToHttp().getRequest<RequestWithUser>();
+    const user = request.user;
 
     if (!user) {
       throw new ForbiddenException('Missing authenticated context');
@@ -37,8 +41,9 @@ export class PermissionsGuard implements CanActivate {
       throw new ForbiddenException('Active tenant membership required');
     }
 
+    const permissions = user.permissions ?? [];
     const hasAll = requiredPermissions.every((perm) =>
-      user.permissions.includes(perm),
+      permissions.includes(perm),
     );
 
     if (!hasAll) {
