@@ -4,8 +4,8 @@ import * as bcrypt from 'bcrypt';
 import * as crypto from 'crypto';
 import request from 'supertest';
 import type { App } from 'supertest/types';
-import { AppModule } from './../src/app.module';
-import { PrismaService } from './../src/database/prisma.service';
+import { AppModule } from '../src/app.module';
+import { PrismaService } from '../src/database/prisma.service';
 
 interface StoredUser {
   id: string;
@@ -43,29 +43,29 @@ interface StoredMembership {
   };
 }
 
+interface AuthTokensBody {
+  accessToken: string;
+  refreshToken: string;
+  expiresIn: number;
+}
+
+interface RegisterResponseBody {
+  id?: string;
+  email?: string;
+  fullName?: string;
+  passwordHash?: string;
+}
+
+interface TenantResponseBody {
+  id?: string;
+}
+
 function sha256(value: string): string {
   return crypto.createHash('sha256').update(value).digest('hex');
 }
 
 describe('AuthModule (e2e)', () => {
   let app: INestApplication<App>;
-  let prismaMock: {
-    $connect: jest.Mock;
-    $disconnect: jest.Mock;
-    $queryRaw: jest.Mock;
-    user: {
-      findUnique: jest.Mock;
-      create: jest.Mock;
-    };
-    refreshToken: {
-      findUnique: jest.Mock;
-      create: jest.Mock;
-      update: jest.Mock;
-    };
-    membership: {
-      findUnique: jest.Mock;
-    };
-  };
 
   const usersByEmail = new Map<string, StoredUser>();
   const usersById = new Map<string, StoredUser>();
@@ -76,115 +76,117 @@ describe('AuthModule (e2e)', () => {
   const suspendedTenantId = '22222222-2222-4222-8222-222222222222';
   const otherTenantId = '33333333-3333-4333-8333-333333333333';
 
-  beforeAll(async () => {
-    prismaMock = {
-      $connect: jest.fn().mockResolvedValue(undefined),
-      $disconnect: jest.fn().mockResolvedValue(undefined),
-      $queryRaw: jest.fn().mockResolvedValue([{ '?column?': 1 }]),
-      user: {
-        findUnique: jest.fn(
-          async ({ where }: { where: { id?: string; email?: string } }) => {
-            if (where.email) {
-              return usersByEmail.get(where.email.toLowerCase()) ?? null;
+  const prismaMock = {
+    $connect: jest.fn().mockResolvedValue(undefined),
+    $disconnect: jest.fn().mockResolvedValue(undefined),
+    $queryRaw: jest.fn().mockResolvedValue([{ '?column?': 1 }]),
+    user: {
+      findUnique: jest.fn(
+        ({ where }: { where: { id?: string; email?: string } }) => {
+          if (where.email) {
+            return Promise.resolve(
+              usersByEmail.get(where.email.toLowerCase()) ?? null,
+            );
+          }
+          if (where.id) {
+            return Promise.resolve(usersById.get(where.id) ?? null);
+          }
+          return Promise.resolve(null);
+        },
+      ),
+      create: jest.fn(
+        ({
+          data,
+        }: {
+          data: {
+            email: string;
+            passwordHash: string;
+            fullName: string;
+          };
+        }) => {
+          const now = new Date();
+          const record: StoredUser = {
+            id: crypto.randomUUID(),
+            email: data.email.toLowerCase(),
+            passwordHash: data.passwordHash,
+            fullName: data.fullName,
+            isPlatformAdmin: false,
+            mfaEnabled: false,
+            isActive: true,
+            createdAt: now,
+            updatedAt: now,
+          };
+          usersByEmail.set(record.email, record);
+          usersById.set(record.id, record);
+          return Promise.resolve(record);
+        },
+      ),
+    },
+    refreshToken: {
+      findUnique: jest.fn(({ where }: { where: { tokenHash: string } }) =>
+        Promise.resolve(refreshTokensByHash.get(where.tokenHash) ?? null),
+      ),
+      create: jest.fn(
+        ({
+          data,
+        }: {
+          data: {
+            userId: string;
+            tokenHash: string;
+            expiresAt: Date;
+          };
+        }) => {
+          const record: StoredRefreshToken = {
+            id: crypto.randomUUID(),
+            userId: data.userId,
+            tokenHash: data.tokenHash,
+            expiresAt: data.expiresAt,
+            revokedAt: null,
+            createdAt: new Date(),
+          };
+          refreshTokensByHash.set(record.tokenHash, record);
+          return Promise.resolve(record);
+        },
+      ),
+      update: jest.fn(
+        ({
+          where,
+          data,
+        }: {
+          where: { id: string };
+          data: { revokedAt: Date | null };
+        }) => {
+          for (const [hash, token] of refreshTokensByHash.entries()) {
+            if (token.id === where.id) {
+              const updated: StoredRefreshToken = {
+                ...token,
+                revokedAt: data.revokedAt,
+              };
+              refreshTokensByHash.set(hash, updated);
+              return Promise.resolve(updated);
             }
-            if (where.id) {
-              return usersById.get(where.id) ?? null;
-            }
-            return null;
-          },
-        ),
-        create: jest.fn(
-          async ({
-            data,
-          }: {
-            data: {
-              email: string;
-              passwordHash: string;
-              fullName: string;
-            };
-          }) => {
-            const now = new Date();
-            const record: StoredUser = {
-              id: crypto.randomUUID(),
-              email: data.email.toLowerCase(),
-              passwordHash: data.passwordHash,
-              fullName: data.fullName,
-              isPlatformAdmin: false,
-              mfaEnabled: false,
-              isActive: true,
-              createdAt: now,
-              updatedAt: now,
-            };
-            usersByEmail.set(record.email, record);
-            usersById.set(record.id, record);
-            return record;
-          },
-        ),
-      },
-      refreshToken: {
-        findUnique: jest.fn(
-          async ({ where }: { where: { tokenHash: string } }) => {
-            return refreshTokensByHash.get(where.tokenHash) ?? null;
-          },
-        ),
-        create: jest.fn(
-          async ({
-            data,
-          }: {
-            data: {
-              userId: string;
-              tokenHash: string;
-              expiresAt: Date;
-            };
-          }) => {
-            const record: StoredRefreshToken = {
-              id: crypto.randomUUID(),
-              userId: data.userId,
-              tokenHash: data.tokenHash,
-              expiresAt: data.expiresAt,
-              revokedAt: null,
-              createdAt: new Date(),
-            };
-            refreshTokensByHash.set(record.tokenHash, record);
-            return record;
-          },
-        ),
-        update: jest.fn(
-          async ({
-            where,
-            data,
-          }: {
-            where: { id: string };
-            data: { revokedAt: Date | null };
-          }) => {
-            for (const [hash, token] of refreshTokensByHash.entries()) {
-              if (token.id === where.id) {
-                const updated: StoredRefreshToken = {
-                  ...token,
-                  revokedAt: data.revokedAt,
-                };
-                refreshTokensByHash.set(hash, updated);
-                return updated;
-              }
-            }
-            throw new Error(`RefreshToken not found: ${where.id}`);
-          },
-        ),
-      },
-      membership: {
-        findUnique: jest.fn(
-          async ({
-            where,
-          }: {
-            where: { tenantId_userId: { tenantId: string; userId: string } };
-          }) => {
-            const key = `${where.tenantId_userId.tenantId}:${where.tenantId_userId.userId}`;
-            return membershipsByKey.get(key) ?? null;
-          },
-        ),
-      },
-    };
+          }
+          return Promise.reject(
+            new Error(`RefreshToken not found: ${where.id}`),
+          );
+        },
+      ),
+    },
+    membership: {
+      findUnique: jest.fn(
+        ({
+          where,
+        }: {
+          where: { tenantId_userId: { tenantId: string; userId: string } };
+        }) => {
+          const key = `${where.tenantId_userId.tenantId}:${where.tenantId_userId.userId}`;
+          return Promise.resolve(membershipsByKey.get(key) ?? null);
+        },
+      ),
+    },
+  };
 
+  beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
     })
@@ -276,12 +278,13 @@ describe('AuthModule (e2e)', () => {
       })
       .expect(201);
 
-    expect(res.body).toMatchObject({
+    const body = res.body as RegisterResponseBody;
+    expect(body).toMatchObject({
       email: 'owner@pastrybrand.com',
       fullName: 'Jane Doe',
     });
-    expect(res.body.id).toBeDefined();
-    expect(res.body.passwordHash).toBeUndefined();
+    expect(body.id).toBeDefined();
+    expect(body.passwordHash).toBeUndefined();
   });
 
   it('POST /api/v1/auth/register rejects duplicate email with 409', async () => {
@@ -337,17 +340,18 @@ describe('AuthModule (e2e)', () => {
       })
       .expect(200);
 
-    expect(typeof res.body.accessToken).toBe('string');
-    expect(typeof res.body.refreshToken).toBe('string');
-    expect(res.body.expiresIn).toBe(900);
+    const tokens = res.body as AuthTokensBody;
+    expect(typeof tokens.accessToken).toBe('string');
+    expect(typeof tokens.refreshToken).toBe('string');
+    expect(tokens.expiresIn).toBe(900);
 
-    // Verify JWT authorizes tenant-scoped endpoint
     const tenantRes = await request(app.getHttpServer())
       .get('/api/v1/tenants/current')
-      .set('Authorization', `Bearer ${res.body.accessToken}`)
+      .set('Authorization', `Bearer ${tokens.accessToken}`)
       .expect(200);
 
-    expect(tenantRes.body.id).toBe(activeTenantId);
+    const tenantBody = tenantRes.body as TenantResponseBody;
+    expect(tenantBody.id).toBe(activeTenantId);
   });
 
   it('POST /api/v1/auth/login rejects wrong password or inactive user with 401', async () => {
@@ -405,7 +409,8 @@ describe('AuthModule (e2e)', () => {
       })
       .expect(200);
 
-    const firstRefreshToken: string = loginRes.body.refreshToken;
+    const firstTokens = loginRes.body as AuthTokensBody;
+    const firstRefreshToken = firstTokens.refreshToken;
 
     const refreshRes = await request(app.getHttpServer())
       .post('/api/v1/auth/refresh')
@@ -415,13 +420,13 @@ describe('AuthModule (e2e)', () => {
       })
       .expect(200);
 
-    expect(refreshRes.body.refreshToken).toBeDefined();
-    expect(refreshRes.body.refreshToken).not.toBe(firstRefreshToken);
+    const rotatedTokens = refreshRes.body as AuthTokensBody;
+    expect(rotatedTokens.refreshToken).toBeDefined();
+    expect(rotatedTokens.refreshToken).not.toBe(firstRefreshToken);
     expect(
       refreshTokensByHash.get(sha256(firstRefreshToken))?.revokedAt,
     ).not.toBeNull();
 
-    // Reusing the rotated token must be rejected with 401
     await request(app.getHttpServer())
       .post('/api/v1/auth/refresh')
       .send({
@@ -478,12 +483,12 @@ describe('AuthModule (e2e)', () => {
       })
       .expect(200);
 
+    const suspendedTokens = loginRes.body as AuthTokensBody;
     await request(app.getHttpServer())
       .get('/api/v1/tenants/current')
-      .set('Authorization', `Bearer ${loginRes.body.accessToken}`)
+      .set('Authorization', `Bearer ${suspendedTokens.accessToken}`)
       .expect(401);
 
-    // Token scoped to a tenant where the user has no membership fails validation
     const unscopedLogin = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
       .send({
@@ -493,9 +498,10 @@ describe('AuthModule (e2e)', () => {
       })
       .expect(200);
 
+    const unscopedTokens = unscopedLogin.body as AuthTokensBody;
     await request(app.getHttpServer())
       .get('/api/v1/tenants/current')
-      .set('Authorization', `Bearer ${unscopedLogin.body.accessToken}`)
+      .set('Authorization', `Bearer ${unscopedTokens.accessToken}`)
       .expect(401);
   });
 
@@ -523,9 +529,10 @@ describe('AuthModule (e2e)', () => {
       })
       .expect(200);
 
+    const employeeTokens = loginRes.body as AuthTokensBody;
     await request(app.getHttpServer())
       .post('/api/v1/locations')
-      .set('Authorization', `Bearer ${loginRes.body.accessToken}`)
+      .set('Authorization', `Bearer ${employeeTokens.accessToken}`)
       .send({
         name: 'Downtown Cart',
         code: 'CART-DT-01',
