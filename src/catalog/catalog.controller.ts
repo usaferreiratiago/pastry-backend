@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/no-unsafe-return */
+/* eslint-disable prettier/prettier */
 import { Body, Controller, Get, Param, Patch, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import {
@@ -8,6 +10,7 @@ import {
 import { AuthenticatedUser } from '../common/interfaces/request-context.interface';
 import { CatalogService } from './catalog.service';
 import { CreatePriceChangeDto, CreateProductDto } from './dto/catalog.dto';
+
 
 @ApiTags('Catalog & Pricing')
 @ApiBearerAuth()

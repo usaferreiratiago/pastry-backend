@@ -9,6 +9,7 @@ import { AuthenticatedUser } from '../common/interfaces/request-context.interfac
 import { CreateConversationDto, SendMessageDto } from './dto/messaging.dto';
 import { MessagingService } from './messaging.service';
 
+
 @ApiTags('Messaging & Announcements')
 @ApiBearerAuth()
 @Controller('messaging')
