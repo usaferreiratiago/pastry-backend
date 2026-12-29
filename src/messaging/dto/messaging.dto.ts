@@ -5,7 +5,7 @@ import { ConversationType } from '@prisma/client';
 export class CreateConversationDto {
   @ApiProperty({ enum: ConversationType })
   @IsEnum(ConversationType)
-  type: ConversationType;
+  type!: ConversationType;
 
   @ApiPropertyOptional()
   @IsOptional()
@@ -21,5 +21,5 @@ export class CreateConversationDto {
 export class SendMessageDto {
   @ApiProperty()
   @IsString()
-  content: string;
+  content!: string;
 }

@@ -10,26 +10,26 @@ import {
 export class RegisterDto {
   @ApiProperty({ example: 'owner@pastrybrand.com' })
   @IsEmail()
-  email: string;
+  email!: string;
 
   @ApiProperty({ minLength: 8 })
   @IsString()
   @MinLength(8)
-  password: string;
+  password!: string;
 
   @ApiProperty({ example: 'Jane Doe' })
   @IsString()
-  fullName: string;
+  fullName!: string;
 }
 
 export class LoginDto {
   @ApiProperty({ example: 'owner@pastrybrand.com' })
   @IsEmail()
-  email: string;
+  email!: string;
 
   @ApiProperty()
   @IsString()
-  password: string;
+  password!: string;
 
   @ApiProperty({
     required: false,
@@ -43,7 +43,7 @@ export class LoginDto {
 export class RefreshTokenDto {
   @ApiProperty()
   @IsString()
-  refreshToken: string;
+  refreshToken!: string;
 
   @ApiProperty({ required: false })
   @IsOptional()

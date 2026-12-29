@@ -13,46 +13,46 @@ import {
 export class OpenCashSessionDto {
   @ApiProperty()
   @IsUUID()
-  locationId: string;
+  locationId!: string;
 
   @ApiProperty({ example: 200.0 })
   @IsNumber()
   @Min(0)
-  openingAmount: number;
+  openingAmount!: number;
 }
 
 export class SaleItemDto {
   @ApiProperty()
   @IsUUID()
-  productId: string;
+  productId!: string;
 
   @ApiProperty({ example: 2 })
   @IsNumber()
   @Min(0.001)
-  quantity: number;
+  quantity!: number;
 
   @ApiProperty({ example: 12.5 })
   @IsNumber()
   @Min(0)
-  unitPrice: number;
+  unitPrice!: number;
 }
 
 export class CreateSaleDto {
   @ApiProperty()
   @IsUUID()
-  locationId: string;
+  locationId!: string;
 
   @ApiProperty()
   @IsUUID()
-  cashSessionId: string;
+  cashSessionId!: string;
 
   @ApiProperty({ description: 'Client-generated idempotency key' })
   @IsString()
-  idempotencyKey: string;
+  idempotencyKey!: string;
 
   @ApiProperty({ example: 'PIX' })
   @IsString()
-  paymentMethod: string;
+  paymentMethod!: string;
 
   @ApiPropertyOptional({ description: 'External PSP reference ID' })
   @IsOptional()
@@ -63,5 +63,5 @@ export class CreateSaleDto {
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => SaleItemDto)
-  items: SaleItemDto[];
+  items!: SaleItemDto[];
 }

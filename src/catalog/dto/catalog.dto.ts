@@ -11,11 +11,11 @@ import {
 export class CreateProductDto {
   @ApiProperty({ example: 'PASTEL-CARNE-01' })
   @IsString()
-  sku: string;
+  sku!: string;
 
   @ApiProperty({ example: 'Beef Pastry' })
   @IsString()
-  name: string;
+  name!: string;
 
   @ApiPropertyOptional()
   @IsOptional()
@@ -30,19 +30,22 @@ export class CreateProductDto {
   @ApiProperty({ example: 12.5 })
   @IsNumber()
   @Min(0)
-  basePrice: number;
+  basePrice!: number;
 }
 
 export class CreatePriceChangeDto {
   @ApiProperty({ example: 'Q1 2027 Menu Adjustment' })
   @IsString()
-  title: string;
+  title!: string;
 
   @ApiProperty({ example: '2027-01-15T00:00:00Z' })
   @IsDateString()
-  effectiveDate: string;
+  effectiveDate!: string;
 
-  @ApiProperty({ description: 'Map of productId -> new price' })
+  @ApiProperty({
+    description: 'Map of productId -> new price',
+    example: { 'product-uuid-1': 14.5 },
+  })
   @IsObject()
-  payload: Record<string, any>;
+  payload!: Record<string, number>;
 }

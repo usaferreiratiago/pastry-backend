@@ -4,11 +4,11 @@ import { IsNumber, IsOptional, IsString, IsUUID } from 'class-validator';
 export class CreateLocationDto {
   @ApiProperty()
   @IsString()
-  name: string;
+  name!: string;
 
   @ApiProperty({ example: 'CART-SP-001' })
   @IsString()
-  code: string;
+  code!: string;
 
   @ApiPropertyOptional({ default: 'CART' })
   @IsOptional()

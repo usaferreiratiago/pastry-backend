@@ -5,11 +5,11 @@ import { AttendanceEventType } from '@prisma/client';
 export class RecordAttendanceDto {
   @ApiProperty()
   @IsUUID()
-  locationId: string;
+  locationId!: string;
 
   @ApiProperty({ enum: AttendanceEventType })
   @IsEnum(AttendanceEventType)
-  eventType: AttendanceEventType;
+  eventType!: AttendanceEventType;
 
   @ApiPropertyOptional()
   @IsOptional()

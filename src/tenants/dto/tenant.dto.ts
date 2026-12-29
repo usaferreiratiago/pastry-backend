@@ -4,29 +4,29 @@ import { IsOptional, IsString, IsUUID } from 'class-validator';
 export class CreateTenantDto {
   @ApiProperty({ example: 'Sweet Cart Franchising' })
   @IsString()
-  name: string;
+  name!: string;
 
   @ApiProperty({ example: 'Sweet Cart Foods Ltda' })
   @IsString()
-  legalName: string;
+  legalName!: string;
 
   @ApiProperty({ example: '12345678000199' })
   @IsString()
-  taxId: string;
+  taxId!: string;
 
   @ApiProperty({ example: 'sweet-cart' })
   @IsString()
-  slug: string;
+  slug!: string;
 }
 
 export class InviteMemberDto {
   @ApiProperty()
   @IsUUID()
-  userId: string;
+  userId!: string;
 
   @ApiProperty()
   @IsUUID()
-  roleId: string;
+  roleId!: string;
 
   @ApiPropertyOptional()
   @IsOptional()
