@@ -7,17 +7,6 @@ export interface ConfigModuleOptions {
   cache?: boolean;
 }
 
-@Module({})
-export class ConfigModule {
-  static forRoot(options?: ConfigModuleOptions): DynamicModule {
-    void options;
-    return {
-      module: ConfigModule,
-      global: true,
-    };
-  }
-}
-
 export class ConfigService {
   get<T = string>(key: string, defaultValue?: T): T | undefined {
     const value = process.env[key];
@@ -30,5 +19,21 @@ export class ConfigService {
       throw new Error(`Configuration key "${key}" does not exist`);
     }
     return value as T;
+  }
+}
+
+@Module({
+  providers: [ConfigService],
+  exports: [ConfigService],
+})
+export class ConfigModule {
+  static forRoot(options?: ConfigModuleOptions): DynamicModule {
+    void options;
+    return {
+      module: ConfigModule,
+      global: true,
+      providers: [ConfigService],
+      exports: [ConfigService],
+    };
   }
 }
