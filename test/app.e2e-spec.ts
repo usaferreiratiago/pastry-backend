@@ -7,13 +7,15 @@ import { PrismaService } from './../src/database/prisma.service';
 
 describe('Pastry Backend (e2e)', () => {
   let app: INestApplication<App>;
-  let prisma: PrismaService;
+  let queryRawMock: jest.Mock;
 
   beforeAll(async () => {
+    queryRawMock = jest.fn().mockResolvedValue([{ '?column?': 1 }]);
+
     const prismaMock = {
       $connect: jest.fn().mockResolvedValue(undefined),
       $disconnect: jest.fn().mockResolvedValue(undefined),
-      $queryRaw: jest.fn().mockResolvedValue([{ '?column?': 1 }]),
+      $queryRaw: queryRawMock,
     };
 
     const moduleFixture: TestingModule = await Test.createTestingModule({
@@ -34,11 +36,12 @@ describe('Pastry Backend (e2e)', () => {
     );
 
     await app.init();
-    prisma = moduleFixture.get<PrismaService>(PrismaService);
   });
 
   afterAll(async () => {
-    await app.close();
+    if (app) {
+      await app.close();
+    }
   });
 
   it('GET /api/v1/health/live returns liveness status', () => {
@@ -54,7 +57,7 @@ describe('Pastry Backend (e2e)', () => {
       .expect(200)
       .expect({ status: 'ready' });
 
-    expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+    expect(queryRawMock).toHaveBeenCalledTimes(1);
   });
 
   it('GET /api/v1/tenants/current rejects unauthenticated requests', () => {
