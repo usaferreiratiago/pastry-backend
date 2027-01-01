@@ -22,13 +22,15 @@ FROM base AS deps
 COPY package.json package-lock.json* ./
 COPY prisma ./prisma/
 
-# Ensure devDependencies are installed for NestJS build & Prisma CLI even if
-# build arguments/environments set NODE_ENV=production.
+# Skip lifecycle scripts (e.g., prisma generate / husky) during install so
+# Prisma runs after config files are copied; fall back to npm install if
+# lockfile drift prevents strict npm ci.
 RUN --mount=type=cache,target=/root/.npm \
+    --mount=type=secret,id=npmrc,target=/root/.npmrc,required=false \
   if [ -f package-lock.json ]; then \
-    npm ci --include=dev --no-audit --no-fund; \
+    npm ci --include=dev --ignore-scripts --no-audit --no-fund || npm install --include=dev --ignore-scripts --no-audit --no-fund; \
   else \
-    npm install --include=dev --no-audit --no-fund; \
+    npm install --include=dev --ignore-scripts --no-audit --no-fund; \
   fi
 
 # ---------------------------------------------------------------------------
@@ -43,7 +45,7 @@ RUN npx prisma generate
 RUN npm run build \
   && test -f dist/main.js
 
-# Prune devDependencies while preserving generated Prisma artifacts
+# Prune devDependencies while preserving generated Prisma Client artifacts
 RUN --mount=type=cache,target=/root/.npm \
   npm prune --omit=dev --no-audit --no-fund
 
