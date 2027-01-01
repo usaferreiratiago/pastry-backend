@@ -21,6 +21,7 @@ import { ChatsModule } from './chats/chats.module';
 import { CriminalRecordsModule } from './criminalrecords/criminalrecords.module';
 import { InformationCartsModule } from './informationcarts/informationcarts.module';
 import { MembersModule } from './members/members.module';
+import { SuppliersMembersModule } from './suppliersmembers/suppliersmembers.module';
 
 @Module({
   imports: [
@@ -43,6 +44,7 @@ import { MembersModule } from './members/members.module';
     CriminalRecordsModule,
     InformationCartsModule,
     MembersModule,
+    SuppliersMembersModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },
