@@ -6,36 +6,46 @@
 FROM node:22.23.1-bookworm-slim AS base
 WORKDIR /app
 
+ENV NPM_CONFIG_AUDIT=false \
+    NPM_CONFIG_FUND=false \
+    NPM_CONFIG_UPDATE_NOTIFIER=false
+
 # OpenSSL is required by Prisma Client at build and runtime
 RUN apt-get update -y \
   && apt-get install -y --no-install-recommends openssl ca-certificates \
   && rm -rf /var/lib/apt/lists/*
 
 # ---------------------------------------------------------------------------
-# Dependencies stage: install npm packages with BuildKit cache
+# Dependencies stage: install dependencies with BuildKit cache
 # ---------------------------------------------------------------------------
 FROM base AS deps
 COPY package.json package-lock.json* ./
 COPY prisma ./prisma/
 
+# Ensure devDependencies are installed for NestJS build & Prisma CLI even if
+# build arguments/environments set NODE_ENV=production.
 RUN --mount=type=cache,target=/root/.npm \
-  npm ci --no-audit --no-fund
+  if [ -f package-lock.json ]; then \
+    npm ci --include=dev --no-audit --no-fund; \
+  else \
+    npm install --include=dev --no-audit --no-fund; \
+  fi
 
 # ---------------------------------------------------------------------------
-# Build stage: generate Prisma client and compile NestJS
+# Build stage: generate Prisma Client and compile NestJS
 # ---------------------------------------------------------------------------
 FROM deps AS builder
 COPY tsconfig*.json nest-cli.json* ./
-COPY prisma*.config.ts ./
+COPY prisma*.config.* ./
 COPY src ./src
 
 RUN npx prisma generate
 RUN npm run build \
   && test -f dist/main.js
 
-# Remove devDependencies to keep the runtime image lean
+# Prune devDependencies while preserving generated Prisma artifacts
 RUN --mount=type=cache,target=/root/.npm \
-  npm prune --omit=dev
+  npm prune --omit=dev --no-audit --no-fund
 
 # ---------------------------------------------------------------------------
 # Production runtime stage
