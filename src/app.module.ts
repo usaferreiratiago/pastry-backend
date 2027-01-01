@@ -22,6 +22,7 @@ import { CriminalRecordsModule } from './criminalrecords/criminalrecords.module'
 import { InformationCartsModule } from './informationcarts/informationcarts.module';
 import { MembersModule } from './members/members.module';
 import { SuppliersMembersModule } from './suppliersmembers/suppliersmembers.module';
+import { SuppliesModule } from './supplies/supplies.module';
 
 @Module({
   imports: [
@@ -45,6 +46,7 @@ import { SuppliersMembersModule } from './suppliersmembers/suppliersmembers.modu
     InformationCartsModule,
     MembersModule,
     SuppliersMembersModule,
+    SuppliesModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },
