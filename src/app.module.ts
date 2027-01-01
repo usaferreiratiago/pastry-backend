@@ -18,6 +18,7 @@ import { WorkforceModule } from './workforce/workforce.module';
 import { AuditModule } from './audit/audit.module';
 import { CartsModule } from './carts/carts.module';
 import { ChatsModule } from './chats/chats.module';
+import { CriminalRecordsModule } from './criminalrecords/criminalrecords.module';
 
 @Module({
   imports: [
@@ -37,6 +38,7 @@ import { ChatsModule } from './chats/chats.module';
     AuditModule,
     CartsModule,
     ChatsModule,
+    CriminalRecordsModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },
