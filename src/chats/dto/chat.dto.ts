@@ -1,4 +1,3 @@
-import { Type } from "class-transformer";
 import {
   ArrayNotEmpty,
   IsArray,
@@ -7,22 +6,22 @@ import {
   IsString,
   MaxLength,
   MinLength,
-} from "class-validator";
+} from 'class-validator';
 
 export const CHAT_PARTICIPANT_ROLES = [
-  "operator",
-  "dispatch",
-  "manager",
-  "administrator",
-  "supplier",
+  'operator',
+  'dispatch',
+  'manager',
+  'administrator',
+  'supplier',
 ] as const;
 
 export type ChatParticipantRole = (typeof CHAT_PARTICIPANT_ROLES)[number];
 
-export const CHAT_CONVERSATION_TYPES = ["direct", "group"] as const;
+export const CHAT_CONVERSATION_TYPES = ['direct', 'group'] as const;
 export type ChatConversationType = (typeof CHAT_CONVERSATION_TYPES)[number];
 
-export const CHAT_GROUP_KINDS = ["operators", "suppliers", "mixed"] as const;
+export const CHAT_GROUP_KINDS = ['operators', 'suppliers', 'mixed'] as const;
 export type ChatGroupKind = (typeof CHAT_GROUP_KINDS)[number];
 
 export class CreateConversationDto {
