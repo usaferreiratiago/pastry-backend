@@ -16,6 +16,7 @@ import { TenantsModule } from './tenants/tenants.module';
 import { UsersModule } from './users/users.module';
 import { WorkforceModule } from './workforce/workforce.module';
 import { AuditModule } from './audit/audit.module';
+import { CartsModule } from './cart/carts.module';
 
 @Module({
   imports: [
@@ -33,6 +34,7 @@ import { AuditModule } from './audit/audit.module';
     WorkforceModule,
     MessagingModule,
     AuditModule,
+    CartsModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },
