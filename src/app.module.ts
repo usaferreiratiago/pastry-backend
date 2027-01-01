@@ -24,6 +24,7 @@ import { MembersModule } from './members/members.module';
 import { SuppliersMembersModule } from './suppliersmembers/suppliersmembers.module';
 import { SuppliesModule } from './supplies/supplies.module';
 import { OrdersModule } from './orders/orders.module';
+import { CentralsModule } from './centrals/centrals.module';
 
 @Module({
   imports: [
@@ -49,6 +50,7 @@ import { OrdersModule } from './orders/orders.module';
     SuppliersMembersModule,
     SuppliesModule,
     OrdersModule,
+    CentralsModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },
