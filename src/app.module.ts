@@ -28,6 +28,8 @@ import { CentralsModule } from './centrals/centrals.module';
 import { DeliverysModule } from './deliverys/deliverys.module';
 import { ReceiptsModule } from './receipts/receipts.module';
 import { TimelinesModule } from './timelines/timelines.module';
+import { TrackingTestsModule } from './tracking.tests/tracking.tests.module';
+import { AssignmentsModule } from './assignments/assignments.module';
 
 @Module({
   imports: [
@@ -57,6 +59,8 @@ import { TimelinesModule } from './timelines/timelines.module';
     DeliverysModule,
     ReceiptsModule,
     TimelinesModule,
+    AssignmentsModule,
+    TrackingTestsModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },
