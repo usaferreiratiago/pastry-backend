@@ -36,6 +36,8 @@ import { QuantitiesModule } from './quantities/quantities.module';
 import { RequestReviewsModule } from './request-reviews/request-reviews.module';
 import { TrackingModule } from './trackings/tracking.module';
 import { CentralDispatchModule } from './central-dispatchs/central-dispatch.module';
+import { OperatorPortalModule } from './operator-portals/operator-portal.module';
+import { QuantityControlsModule } from './quantity-controls/quantity-controls.module';
 
 @Module({
   imports: [
@@ -73,6 +75,8 @@ import { CentralDispatchModule } from './central-dispatchs/central-dispatch.modu
     RequestReviewsModule,
     TrackingModule,
     CentralDispatchModule,
+    OperatorPortalModule,
+    QuantityControlsModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },
