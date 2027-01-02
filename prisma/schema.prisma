@@ -37,6 +37,29 @@ enum OrderStatus {
   DISPUTED
 }
 
+enum DispatchStatus {
+  SOLICITADA
+  ASSUMIDA
+  DESPACHADA
+  RECEBIDA
+  CANCELADA
+}
+
+enum DispatchPriority {
+  NORMAL
+  URGENTE
+}
+
+enum AccessCodePurpose {
+  ACTIVATION
+  RECOVERY
+}
+
+enum TaxIdCountry {
+  BR
+  OTHER
+}
+
 enum SaleStatus {
   COMPLETED
   REFUNDED
@@ -66,58 +89,73 @@ enum DocumentStatus {
 }
 
 model Tenant {
-  id          String   @id @default(uuid())
-  name        String
-  legalName   String
-  taxId       String   @unique
-  slug        String   @unique
-  isActive    Boolean  @default(true)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id        String   @id @default(uuid())
+  name      String
+  legalName String
+  taxId     String   @unique
+  slug      String   @unique
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  memberships   Membership[]
-  roles         Role[]
-  regions       Region[]
-  locations     Location[]
-  products      Product[]
-  priceBooks    PriceBook[]
-  priceChanges  PriceChange[]
-  cashSessions  CashSession[]
-  sales         Sale[]
-  inventoryItems InventoryItem[]
-  purchaseOrders PurchaseOrder[]
-  attendanceLogs AttendanceRecord[]
-  conversations Conversation[]
-  documents     ElectronicDocument[]
-  auditLogs     AuditLog[]
+  memberships          Membership[]
+  roles                Role[]
+  regions              Region[]
+  locations            Location[]
+  products             Product[]
+  priceBooks           PriceBook[]
+  priceChanges         PriceChange[]
+  cashSessions         CashSession[]
+  sales                Sale[]
+  inventoryItems       InventoryItem[]
+  purchaseOrders       PurchaseOrder[]
+  dispatchOrders       DispatchOrder[]
+  attendanceLogs       AttendanceRecord[]
+  conversations        Conversation[]
+  documents            ElectronicDocument[]
+  auditLogs            AuditLog[]
+  accessCodes          AccessCode[]
+  supplierContacts     SupplierContact[]
+  criminalRecordChecks CriminalRecordCheck[]
+  cartRegulations      CartRegulation[]
 }
 
 model User {
-  id           String   @id @default(uuid())
-  email        String   @unique
-  passwordHash String
-  fullName     String
-  isPlatformAdmin Boolean @default(false)
-  mfaEnabled   Boolean  @default(false)
-  isActive     Boolean  @default(true)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id              String       @id @default(uuid())
+  email           String       @unique
+  passwordHash    String
+  fullName        String
+  phone           String?
+  taxIdCountry    TaxIdCountry @default(BR)
+  cpf             String?
+  ssn             String?
+  pixKey          String?
+  avatarUrl       String?
+  isPlatformAdmin Boolean      @default(false)
+  mfaEnabled      Boolean      @default(false)
+  isActive        Boolean      @default(true)
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
 
-  memberships       Membership[]
-  refreshTokens     RefreshToken[]
-  sentMessages      Message[]
-  messageReceipts   MessageReceipt[]
-  attendanceRecords AttendanceRecord[]
-  auditLogs         AuditLog[]
+  memberships              Membership[]
+  membershipLocations      MembershipLocation[]
+  refreshTokens            RefreshToken[]
+  sentMessages             Message[]
+  messageReceipts          MessageReceipt[]
+  conversationParticipants ConversationParticipant[]
+  attendanceRecords        AttendanceRecord[]
+  auditLogs                AuditLog[]
+  accessCodes              AccessCode[]
+  criminalChecksPerformed  CriminalRecordCheck[]
 }
 
 model RefreshToken {
-  id        String   @id @default(uuid())
+  id        String    @id @default(uuid())
   userId    String
-  tokenHash String   @unique
+  tokenHash String    @unique
   expiresAt DateTime
   revokedAt DateTime?
-  createdAt DateTime @default(now())
+  createdAt DateTime  @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -126,7 +164,7 @@ model RefreshToken {
 
 model Permission {
   id          String @id @default(uuid())
-  code        String @unique // e.g., users.manage, products.approve, pricing.publish
+  code        String @unique
   description String
 
   roles RolePermission[]
@@ -134,7 +172,7 @@ model Permission {
 
 model Role {
   id          String   @id @default(uuid())
-  tenantId    String?  // null = platform template role
+  tenantId    String?
   name        String
   description String?
   createdAt   DateTime @default(now())
@@ -167,15 +205,50 @@ model Membership {
   createdAt  DateTime         @default(now())
   updatedAt  DateTime         @updatedAt
 
-  tenant   Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  role     Role      @relation(fields: [roleId], references: [id])
-  region   Region?   @relation(fields: [regionId], references: [id])
-  location Location? @relation(fields: [locationId], references: [id])
+  tenant            Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user              User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role              Role                 @relation(fields: [roleId], references: [id])
+  region            Region?              @relation(fields: [regionId], references: [id])
+  location          Location?            @relation(fields: [locationId], references: [id])
+  assignedLocations MembershipLocation[]
 
   @@unique([tenantId, userId])
   @@index([tenantId])
   @@index([userId])
+}
+
+model MembershipLocation {
+  membershipId String
+  locationId   String
+  userId       String
+  assignedAt   DateTime @default(now())
+
+  membership Membership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+  location   Location   @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([membershipId, locationId])
+  @@index([locationId])
+  @@index([userId])
+}
+
+model AccessCode {
+  id         String            @id @default(uuid())
+  tenantId   String
+  userId     String
+  email      String
+  purpose    AccessCodePurpose @default(ACTIVATION)
+  code       String
+  expiresAt  DateTime
+  consumedAt DateTime?
+  revokedAt  DateTime?
+  createdAt  DateTime          @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, userId])
+  @@index([email, code])
 }
 
 model Region {
@@ -197,7 +270,13 @@ model Location {
   regionId  String?
   name      String
   code      String
-  type      String   @default("CART") // CART, STORE, KIOSK
+  type      String   @default("CART")
+  street    String?
+  number    String?
+  district  String?
+  city      String?
+  state     String?
+  reference String?
   address   String?
   latitude  Float?
   longitude Float?
@@ -205,17 +284,21 @@ model Location {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  tenant         Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  region         Region?            @relation(fields: [regionId], references: [id])
-  memberships    Membership[]
-  cashSessions   CashSession[]
-  sales          Sale[]
-  inventoryItems InventoryItem[]
-  purchaseOrders PurchaseOrder[]
-  attendanceLogs AttendanceRecord[]
+  tenant            Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  region            Region?              @relation(fields: [regionId], references: [id])
+  memberships       Membership[]
+  assignedMembers   MembershipLocation[]
+  cashSessions      CashSession[]
+  sales             Sale[]
+  inventoryItems    InventoryItem[]
+  purchaseOrders    PurchaseOrder[]
+  dispatchOrders    DispatchOrder[]
+  attendanceLogs    AttendanceRecord[]
+  supplierContacts  SupplierContact[]
+  criminalChecks    CriminalRecordCheck[]
 
   @@unique([tenantId, code])
-  @@index([tenantId])
+  @@index([tenantId, state, city])
 }
 
 model Product {
@@ -225,16 +308,17 @@ model Product {
   name        String
   description String?
   unit        String   @default("UN")
-  basePrice   Decimal  
+  basePrice   Decimal
   isApproved  Boolean  @default(false)
   isActive    Boolean  @default(true)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  tenant         Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  tenant         Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   priceItems     PriceBookItem[]
   saleItems      SaleItem[]
   inventoryItems InventoryItem[]
+  dispatchItems  DispatchOrderItem[]
 
   @@unique([tenantId, sku])
   @@index([tenantId])
@@ -275,7 +359,7 @@ model PriceChange {
   status        PriceChangeStatus @default(DRAFT)
   approvedById  String?
   publishedAt   DateTime?
-  payload       Json              // Affected products and target prices
+  payload       Json
   createdAt     DateTime          @default(now())
   updatedAt     DateTime          @updatedAt
 
@@ -290,8 +374,8 @@ model CashSession {
   locationId    String
   openedById    String
   closedById    String?
-  openingAmount Decimal   
-  closingAmount Decimal?  
+  openingAmount Decimal
+  closingAmount Decimal?
   openedAt      DateTime  @default(now())
   closedAt      DateTime?
 
@@ -308,9 +392,9 @@ model Sale {
   locationId     String
   cashSessionId  String
   idempotencyKey String     @unique
-  totalAmount    Decimal    
+  totalAmount    Decimal
   paymentMethod  String
-  paymentRef     String?    // External PSP reference (never store PAN/CVV)
+  paymentRef     String?
   status         SaleStatus @default(COMPLETED)
   createdAt      DateTime   @default(now())
 
@@ -326,7 +410,7 @@ model SaleItem {
   id        String  @id @default(uuid())
   saleId    String
   productId String
-  quantity  Decimal 
+  quantity  Decimal
   unitPrice Decimal
   subtotal  Decimal
 
@@ -339,8 +423,8 @@ model InventoryItem {
   tenantId     String
   locationId   String
   productId    String
-  quantity     Decimal  
-  minimumLevel Decimal   @default(0)
+  quantity     Decimal
+  minimumLevel Decimal  @default(0)
   updatedAt    DateTime @updatedAt
 
   tenant   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
@@ -362,6 +446,31 @@ model Supplier {
 
   catalogItems   SupplierCatalogItem[]
   purchaseOrders PurchaseOrder[]
+  contacts       SupplierContact[]
+}
+
+model SupplierContact {
+  id         String           @id @default(uuid())
+  tenantId   String
+  supplierId String?
+  locationId String?
+  fullName   String
+  email      String
+  phone      String?
+  role       String           @default("operator")
+  status     MembershipStatus @default(INVITED)
+  cpf        String?
+  cnpj       String?
+  pixKey     String?
+  avatarUrl  String?
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+
+  tenant   Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  supplier Supplier? @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  location Location? @relation(fields: [locationId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, supplierId])
 }
 
 model SupplierCatalogItem {
@@ -386,7 +495,7 @@ model PurchaseOrder {
   locationId String
   supplierId String
   status     OrderStatus @default(PENDING)
-  total      Decimal     
+  total      Decimal
   items      Json
   notes      String?
   createdAt  DateTime    @default(now())
@@ -400,6 +509,59 @@ model PurchaseOrder {
   @@index([supplierId])
 }
 
+model DispatchOrder {
+  id                 String           @id @default(uuid())
+  tenantId           String
+  locationId         String
+  code               String
+  version            Int              @default(1)
+  idempotencyKey     String?          @unique
+  requesterName      String
+  responsibleName    String?
+  courierName        String?
+  estimatedArrivalAt DateTime?
+  priority           DispatchPriority @default(NORMAL)
+  status             DispatchStatus   @default(SOLICITADA)
+  notes              String?
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  tenant   Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  location Location               @relation(fields: [locationId], references: [id])
+  items    DispatchOrderItem[]
+  history  DispatchHistoryEvent[]
+
+  @@unique([tenantId, code])
+  @@index([tenantId, status, priority])
+}
+
+model DispatchOrderItem {
+  id              String  @id @default(uuid())
+  dispatchOrderId String
+  productId       String?
+  name            String
+  quantity        Int
+  unitMeasure     String
+
+  dispatchOrder DispatchOrder @relation(fields: [dispatchOrderId], references: [id], onDelete: Cascade)
+  product       Product?      @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@index([dispatchOrderId])
+}
+
+model DispatchHistoryEvent {
+  id              String         @id @default(uuid())
+  dispatchOrderId String
+  status          DispatchStatus
+  actorName       String
+  notes           String?
+  createdAt       DateTime       @default(now())
+
+  dispatchOrder DispatchOrder @relation(fields: [dispatchOrderId], references: [id], onDelete: Cascade)
+
+  @@index([dispatchOrderId, createdAt])
+}
+
 model AttendanceRecord {
   id           String              @id @default(uuid())
   tenantId     String
@@ -407,10 +569,10 @@ model AttendanceRecord {
   userId       String
   eventType    AttendanceEventType
   recordedAt   DateTime            @default(now())
-  nsr          String?             // REP-P sequential register placeholder
+  nsr          String?
   sourceIp     String?
   isCorrection Boolean             @default(false)
-  originalId   String?             // Preserves original punch on correction
+  originalId   String?
   reason       String?
   approvedById String?
 
@@ -426,15 +588,33 @@ model Conversation {
   tenantId      String
   type          ConversationType
   title         String?
+  groupKind     String?
+  state         String?
+  avatarUrl     String?
   requiresAck   Boolean          @default(false)
   effectiveDate DateTime?
   createdById   String
   createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
 
-  tenant   Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  messages Message[]
+  tenant       Tenant                    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  participants ConversationParticipant[]
+  messages     Message[]
 
-  @@index([tenantId])
+  @@index([tenantId, state])
+}
+
+model ConversationParticipant {
+  conversationId String
+  userId         String
+  role           String   @default("member")
+  joinedAt       DateTime @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([conversationId, userId])
+  @@index([userId])
 }
 
 model Message {
@@ -442,14 +622,14 @@ model Message {
   conversationId String
   senderId       String
   content        String
-  attachmentUrl  String?  // Signed short-lived URLs only
+  attachmentUrl  String?
   createdAt      DateTime @default(now())
 
   conversation Conversation     @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   sender       User             @relation(fields: [senderId], references: [id])
   receipts     MessageReceipt[]
 
-  @@index([conversationId])
+  @@index([conversationId, createdAt])
 }
 
 model MessageReceipt {
@@ -465,18 +645,78 @@ model MessageReceipt {
   @@unique([messageId, userId])
 }
 
+model CriminalRecordCheck {
+  id            String   @id @default(uuid())
+  tenantId      String
+  locationId    String?
+  checkedById   String
+  checkedByName String
+  cpfHash       String
+  cpfMasked     String
+  personName    String
+  hasRecords    Boolean  @default(false)
+  source        String
+  protocol      String?
+  notes         String?
+  checkedAt     DateTime @default(now())
+
+  tenant   Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  location Location?     @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  checkedBy User         @relation(fields: [checkedById], references: [id])
+  warrants BnmpWarrant[]
+
+  @@index([tenantId, checkedAt])
+  @@index([tenantId, cpfHash])
+}
+
+model BnmpWarrant {
+  id            String  @id @default(uuid())
+  checkId       String
+  number        String
+  name          String
+  situation     String
+  issuedDate    String
+  issuingAgency String
+  documentType  String
+  documentUrl   String?
+
+  check CriminalRecordCheck @relation(fields: [checkId], references: [id], onDelete: Cascade)
+
+  @@index([checkId])
+}
+
+model CartRegulation {
+  id           String   @id @default(uuid())
+  tenantId     String
+  regionKey    String
+  city         String
+  state        String
+  sampleAddress String
+  source       String   @default("database-cache")
+  mcpServer    String?
+  hitCount     Int      @default(1)
+  translations Json
+  generatedAt  DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, regionKey])
+  @@index([tenantId, state, city])
+}
+
 model ElectronicDocument {
-  id             String         @id @default(uuid())
-  tenantId       String
-  title          String
-  version        Int            @default(1)
-  contentHash    String         // SHA-256 tamper-evident hash
-  storageKey     String
-  status         DocumentStatus @default(DRAFT)
-  externalRef    String?        // Qualified e-signature provider ID
-  createdById    String
-  createdAt      DateTime       @default(now())
-  updatedAt      DateTime       @updatedAt
+  id          String         @id @default(uuid())
+  tenantId    String
+  title       String
+  version     Int            @default(1)
+  contentHash String
+  storageKey  String
+  status      DocumentStatus @default(DRAFT)
+  externalRef String?
+  createdById String
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
@@ -484,15 +724,21 @@ model ElectronicDocument {
 }
 
 model AuditLog {
-  id        String   @id @default(uuid())
-  tenantId  String?
-  userId    String?
-  action    String
-  entity    String
-  entityId  String?
-  metadata  Json?
-  requestId String?
-  createdAt DateTime @default(now())
+  id           String   @id @default(uuid())
+  tenantId     String?
+  userId       String?
+  actorName    String?
+  actorRole    String?
+  action       String
+  entity       String
+  entityId     String?
+  entityLabel  String?
+  summary      String?
+  changes      Json?
+  metadata     Json?
+  requestId    String?
+  ipAddress    String?
+  createdAt    DateTime @default(now())
 
   tenant Tenant? @relation(fields: [tenantId], references: [id], onDelete: SetNull)
   user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
