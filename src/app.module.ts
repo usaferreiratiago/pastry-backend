@@ -30,6 +30,7 @@ import { ReceiptsModule } from './receipts/receipts.module';
 import { TimelinesModule } from './timelines/timelines.module';
 import { TrackingTestsModule } from './tracking.tests/tracking.tests.module';
 import { AssignmentsModule } from './assignments/assignments.module';
+import { SignInsModule } from './sign-ins/sign-ins.module';
 
 @Module({
   imports: [
@@ -61,6 +62,7 @@ import { AssignmentsModule } from './assignments/assignments.module';
     TimelinesModule,
     AssignmentsModule,
     TrackingTestsModule,
+    SignInsModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },
