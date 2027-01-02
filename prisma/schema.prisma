@@ -9,7 +9,6 @@ generator client {
 
 datasource db {
   provider = "sqlite"
-
 }
 
 enum MembershipStatus {
@@ -284,18 +283,18 @@ model Location {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  tenant            Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  region            Region?              @relation(fields: [regionId], references: [id])
-  memberships       Membership[]
-  assignedMembers   MembershipLocation[]
-  cashSessions      CashSession[]
-  sales             Sale[]
-  inventoryItems    InventoryItem[]
-  purchaseOrders    PurchaseOrder[]
-  dispatchOrders    DispatchOrder[]
-  attendanceLogs    AttendanceRecord[]
-  supplierContacts  SupplierContact[]
-  criminalChecks    CriminalRecordCheck[]
+  tenant           Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  region           Region?               @relation(fields: [regionId], references: [id])
+  memberships      Membership[]
+  assignedMembers  MembershipLocation[]
+  cashSessions     CashSession[]
+  sales            Sale[]
+  inventoryItems   InventoryItem[]
+  purchaseOrders   PurchaseOrder[]
+  dispatchOrders   DispatchOrder[]
+  attendanceLogs   AttendanceRecord[]
+  supplierContacts SupplierContact[]
+  criminalChecks   CriminalRecordCheck[]
 
   @@unique([tenantId, code])
   @@index([tenantId, state, city])
@@ -660,10 +659,10 @@ model CriminalRecordCheck {
   notes         String?
   checkedAt     DateTime @default(now())
 
-  tenant   Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  location Location?     @relation(fields: [locationId], references: [id], onDelete: SetNull)
-  checkedBy User         @relation(fields: [checkedById], references: [id])
-  warrants BnmpWarrant[]
+  tenant    Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  location  Location?     @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  checkedBy User          @relation(fields: [checkedById], references: [id])
+  warrants  BnmpWarrant[]
 
   @@index([tenantId, checkedAt])
   @@index([tenantId, cpfHash])
@@ -686,18 +685,18 @@ model BnmpWarrant {
 }
 
 model CartRegulation {
-  id           String   @id @default(uuid())
-  tenantId     String
-  regionKey    String
-  city         String
-  state        String
+  id            String   @id @default(uuid())
+  tenantId      String
+  regionKey     String
+  city          String
+  state         String
   sampleAddress String
-  source       String   @default("database-cache")
-  mcpServer    String?
-  hitCount     Int      @default(1)
-  translations Json
-  generatedAt  DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  source        String   @default("database-cache")
+  mcpServer     String?
+  hitCount      Int      @default(1)
+  translations  Json
+  generatedAt   DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
@@ -724,21 +723,21 @@ model ElectronicDocument {
 }
 
 model AuditLog {
-  id           String   @id @default(uuid())
-  tenantId     String?
-  userId       String?
-  actorName    String?
-  actorRole    String?
-  action       String
-  entity       String
-  entityId     String?
-  entityLabel  String?
-  summary      String?
-  changes      Json?
-  metadata     Json?
-  requestId    String?
-  ipAddress    String?
-  createdAt    DateTime @default(now())
+  id          String   @id @default(uuid())
+  tenantId    String?
+  userId      String?
+  actorName   String?
+  actorRole   String?
+  action      String
+  entity      String
+  entityId    String?
+  entityLabel String?
+  summary     String?
+  changes     Json?
+  metadata    Json?
+  requestId   String?
+  ipAddress   String?
+  createdAt   DateTime @default(now())
 
   tenant Tenant? @relation(fields: [tenantId], references: [id], onDelete: SetNull)
   user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
