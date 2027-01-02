@@ -34,6 +34,7 @@ import { SignInsModule } from './sign-ins/sign-ins.module';
 import { OperatorsModule } from './operators/operators.module';
 import { QuantitiesModule } from './quantities/quantities.module';
 import { RequestReviewsModule } from './request-reviews/request-reviews.module';
+import { TrackingModule } from './trackings/tracking.module';
 
 @Module({
   imports: [
@@ -69,6 +70,7 @@ import { RequestReviewsModule } from './request-reviews/request-reviews.module';
     OperatorsModule,
     QuantitiesModule,
     RequestReviewsModule,
+    TrackingModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },
