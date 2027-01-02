@@ -32,6 +32,7 @@ import { TrackingTestsModule } from './tracking.tests/tracking.tests.module';
 import { AssignmentsModule } from './assignments/assignments.module';
 import { SignInsModule } from './sign-ins/sign-ins.module';
 import { OperatorsModule } from './operators/operators.module';
+import { QuantitiesModule } from './quantities/quantities.module';
 
 @Module({
   imports: [
@@ -65,6 +66,7 @@ import { OperatorsModule } from './operators/operators.module';
     TrackingTestsModule,
     SignInsModule,
     OperatorsModule,
+    QuantitiesModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },
